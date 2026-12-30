@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>呼吸帖 — 型で整える、呼吸の記録帖 | Museの工房</title>
+<meta name="description" content="吸う・止める・吐くの型に合わせて円が膨らむ呼吸帖。6つの型の解放、連続日数、位6段階つき。">
+<meta name="theme-color" content="#16211f">
+<meta name="color-scheme" content="dark">
+<style>
+:root{
+  --ink:#16211f; --panel:#1e2c29; --panel2:#243632; --paper:#e9efe9; --muted:#a9bcb2;
+  --pine:#57b48d; --pine-deep:#2f6f5e; --vermilion:#e07a4f; --gold:#d9b45b;
+  --line:rgba(233,239,233,.16); --focus:#ffd97a;
+  --r-s:8px; --r-m:12px; --r-l:16px; --r-xl:28px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--paper);
+  font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;line-height:1.65}
+a{color:var(--pine)}
+.skip{position:absolute;left:-9999px;top:0;background:var(--paper);color:var(--ink);padding:12px 16px;z-index:20}
+.skip:focus{left:8px;top:8px;min-height:48px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+button{font:inherit;touch-action:manipulation;cursor:pointer}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 64px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:16px}
+h1{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:clamp(2rem,6vw,3.2rem);margin:0;letter-spacing:.08em}
+h1 .en{display:block;font-family:system-ui,sans-serif;font-size:.72rem;letter-spacing:.32em;color:var(--muted);margin-top:4px}
+.lead{max-width:34em;color:var(--muted);margin:8px 0 0}
+.rankbox{text-align:right}
+.rankbox .rank{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.5rem;color:var(--gold)}
+.rankbox .sub{color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:24px;margin-top:24px}
+@media(max-width:820px){.layout{grid-template-columns:1fr}}
+.stage{background:radial-gradient(circle at 50% 42%,#2a423c 0,#1e2c29 62%);border:1px solid var(--line);border-radius:var(--r-xl);padding:24px 16px;text-align:center}
+.orbwrap{position:relative;width:min(320px,78vw);aspect-ratio:1;margin:8px auto}
+.orbwrap svg{width:100%;height:100%;display:block}
+#orb{transform-origin:50% 50%}
+.phase{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:2rem;min-height:1.5em;margin:4px 0 0}
+.count{font-size:1.1rem;color:var(--muted);font-variant-numeric:tabular-nums;min-height:1.6em}
+.cycleline{color:var(--muted);font-variant-numeric:tabular-nums}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.btn{min-height:48px;padding:10px 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--paper)}
+.btn.primary{background:var(--pine-deep);border-color:var(--pine);font-weight:700}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{min-height:48px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink);font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-l);padding:18px}
+.panel h2{font-size:1.05rem;margin:0 0 12px;letter-spacing:.06em}
+.stack{display:grid;gap:24px;align-content:start}
+.patterns{display:grid;gap:10px}
+.pat{display:flex;gap:12px;align-items:center;width:100%;text-align:left;min-height:56px;padding:10px 14px;border-radius:var(--r-m);border:1px solid var(--line);background:transparent;color:var(--paper)}
+.pat[aria-pressed="true"]{border-color:var(--pine);background:rgba(87,180,141,.14)}
+.pat[disabled]{opacity:.5;cursor:not-allowed}
+.pat .glyph{font-family:"Hiragino Mincho ProN","Noto Serif JP",serif;font-size:1.4rem;color:var(--pine);width:1.6em;text-align:center;flex:none}
+.pat .nm{font-weight:700}
+.pat .ds{display:block;color:var(--muted);font-size:.85rem;font-weight:400}
+.pat .meta{margin-left:auto;color:var(--gold);font-size:.82rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.field{margin-top:14px}
+.field .lab{color:var(--muted);font-size:.88rem;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel2);border-radius:var(--r-m);padding:10px 4px}
+.stat .n{font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .c{color:var(--muted);font-size:.78rem}
+.bars{display:flex;align-items:flex-end;gap:4px;height:64px;margin-top:14px}
+.bars .bar{flex:1;background:var(--pine-deep);border-radius:4px 4px 0 0;min-height:3px}
+.bars .bar.today{background:var(--vermilion)}
+.bars-cap{display:flex;justify-content:space-between;color:var(--muted);font-size:.78rem;margin-top:4px}
+.note{color:var(--muted);font-size:.9rem}
+.toast{min-height:1.6em;color:var(--gold);text-align:center;margin-top:10px}
+footer{margin-top:36px;color:var(--muted);font-size:.88rem;border-top:1px solid var(--line);padding-top:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">本文へ</a>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>呼吸帖<span class="en">KOKYU-CHO — BREATH PATTERNS</span></h1>
+    <p class="lead">円の膨らみに合わせて吸い、しぼみに合わせて吐く。型を集めて、毎日の呼吸を帖に残す。</p>
+  </div>
+  <div class="rankbox" aria-live="polite">
+    <div class="rank" id="rankName">見習い</div>
+    <div class="sub" id="rankSub"></div>
+  </div>
+</header>
+
+<main id="main" class="layout">
+  <section class="stage" aria-labelledby="stageTitle">
+    <h2 id="stageTitle" class="phase" style="font-size:1.05rem;font-family:inherit;letter-spacing:.08em;color:var(--muted)">整える呼吸</h2>
+    <div class="orbwrap" aria-hidden="true">
+      <svg viewBox="0 0 200 200" role="img">
+        <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(233,239,233,.14)" stroke-width="2"/>
+        <circle id="ring" cx="100" cy="100" r="92" fill="none" stroke="#d9b45b" stroke-width="3"
+          stroke-linecap="round" stroke-dasharray="578" stroke-dashoffset="578" transform="rotate(-90 100 100)"/>
+        <circle id="orb" cx="100" cy="100" r="46" fill="rgba(87,180,141,.85)"/>
+        <circle id="orbCore" cx="100" cy="100" r="18" fill="#e9efe9" opacity=".9"/>
+      </svg>
+    </div>
+    <p class="phase" id="phaseLabel">準備ができたら始める</p>
+    <p class="count" id="countLabel"></p>
+    <p class="cycleline" id="cycleLabel"></p>
+    <div class="controls">
+      <button class="btn primary" id="startBtn" type="button">呼吸を始める</button>
+      <button class="btn" id="pauseBtn" type="button" disabled>一時停止</button>
+      <button class="btn" id="stopBtn" type="button" disabled>終える</button>
+    </div>
+    <p class="toast" id="toast" role="status"></p>
+  </section>
+
+  <div class="stack">
+    <section class="panel" aria-labelledby="patTitle">
+      <h2 id="patTitle">呼吸の型</h2>
+      <div class="patterns" id="patternList"></div>
+      <div class="field">
+        <div class="lab" id="cycleLab">回数（1周＝吸って吐くまで）</div>
+        <div class="seg" role="group" aria-labelledby="cycleLab" id="cycleSeg"></div>
+      </div>
+      <div class="field">
+        <div class="lab" id="soundLab">合図の音</div>
+        <div class="seg" role="group" aria-labelledby="soundLab">
+          <button type="button" id="soundOff" aria-pressed="true">鳴らさない</button>
+          <button type="button" id="soundOn" aria-pressed="false">小さく鳴らす</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="recTitle">
+      <h2 id="recTitle">呼吸の足跡</h2>
+      <div class="stats">
+        <div class="stat"><div class="n" id="stSessions">0</div><div class="c">終えた回</div></div>
+        <div class="stat"><div class="n" id="stMinutes">0</div><div class="c">合計（分）</div></div>
+        <div class="stat"><div class="n" id="stStreak">0</div><div class="c">連続（日）</div></div>
+        <div class="stat"><div class="n" id="stToday">0</div><div class="c">今日（回）</div></div>
+      </div>
+      <div class="bars" id="bars" aria-hidden="true"></div>
+      <div class="bars-cap"><span>14日前</span><span>直近14日の回数</span><span>今日</span></div>
+      <p class="note" id="nextHint"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="howTitle">
+      <h2 id="howTitle">使い方</h2>
+      <p class="note">背筋を伸ばして座り、鼻から吸って口か鼻から吐く。苦しくなったら無理をせず、途中で終えてよい。型は呼吸を終えるたびに少しずつ開いていく。記録はこの端末の中だけに残る。</p>
+    </section>
+  </div>
+</main>
+<footer>Museの工房 — <a href="https://studysaltmuse.github.io/">工房ハブへ戻る</a></footer>
+</div>
+
+<script>
+"use strict";
+//PURE-START
+const PATTERNS=[
+ {id:"totonoe",glyph:"整",name:"整える呼吸",desc:"吸う4・吐く4。まずここから",unlock:0,phases:[["吸う",4],["吐く",4]]},
+ {id:"nagai",glyph:"長",name:"長く吐く呼吸",desc:"吸う4・吐く6。緊張をほどく",unlock:2,phases:[["吸う",4],["吐く",6]]},
+ {id:"hako",glyph:"箱",name:"箱呼吸",desc:"吸う4・止める4・吐く4・止める4",unlock:5,phases:[["吸う",4],["止める",4],["吐く",4],["止める",4]]},
+ {id:"asa",glyph:"朝",name:"朝の目覚め",desc:"吸う3・吐く3。短く速く、頭を起こす",unlock:9,phases:[["吸う",3],["吐く",3]]},
+ {id:"yoru",glyph:"夜",name:"眠りの呼吸",desc:"吸う4・止める7・吐く8。寝る前に",unlock:14,phases:[["吸う",4],["止める",7],["吐く",8]]},
+ {id:"kyomei",glyph:"響",name:"響きの呼吸",desc:"吸う5.5・吐く5.5。1分に約5回半",unlock:20,phases:[["吸う",5.5],["吐く",5.5]]}
+];
+const CYCLE_CHOICES=[3,5,10,20];
+const RANKS=[[0,"見習い"],[3,"息の弟子"],[8,"呼吸の徒"],[16,"型の守り手"],[30,"息の匠"],[50,"呼吸帖の主"]];
+function patternById(id){return PATTERNS.find(p=>p.id===id)||PATTERNS[0];}
+function cycleSeconds(p){return p.phases.reduce((a,ph)=>a+ph[1],0);}
+function rankFor(sessions){let r=RANKS[0];for(const x of RANKS)if(sessions>=x[0])r=x;return r;}
+function nextRank(sessions){return RANKS.find(x=>sessions<x[0])||null;}
+function clampInt(v,lo,hi){v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo;}
+function isDateKey(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s));}
+function sanitize(raw){
+  const out={sessions:0,seconds:0,byPattern:{},days:{},pattern:"totonoe",cycles:5,sound:false};
+  if(!raw||typeof raw!=="object")return out;
+  out.sessions=clampInt(raw.sessions,0,100000);
+  out.seconds=clampInt(raw.seconds,0,100000000);
+  if(raw.byPattern&&typeof raw.byPattern==="object")
+    for(const p of PATTERNS)out.byPattern[p.id]=clampInt(raw.byPattern[p.id],0,100000);
+  if(raw.days&&typeof raw.days==="object"){
+    const keys=Object.keys(raw.days).filter(isDateKey).sort().slice(-90);
+    for(const k of keys)out.days[k]=clampInt(raw.days[k],0,1000);
+  }
+  if(PATTERNS.some(p=>p.id===raw.pattern)&&out.sessions>=patternById(raw.pattern).unlock)out.pattern=raw.pattern;
+  if(CYCLE_CHOICES.includes(raw.cycles))out.cycles=raw.cycles;
+  out.sound=raw.sound===true;
+  return out;
+}
+function dateKey(d){const p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate());}
+function streak(days,today){
+  const d=new Date(today);let n=0;
+  if(!days[dateKey(d)])d.setDate(d.getDate()-1);
+  while(days[dateKey(d)]){n++;d.setDate(d.getDate()-1);}
+  return n;
+}
+//PURE-END
+
+const KEY="kokyu-cho-v1";
+let state=sanitize(null);
+try{state=sanitize(JSON.parse(localStorage.getItem(KEY)||"null"));}catch(e){/*壊れた保存は初期値*/}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast("保存できませんでした。記録はこの画面だけに残ります。");}}
+
+const $=id=>document.getElementById(id);
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let running=false,paused=false,raf=0,startedAt=0,elapsedBefore=0,lastPhaseIdx=-1,audioCtx=null;
+
+function toast(msg){$("toast").textContent=msg;}
+function totalSeconds(){return cycleSeconds(patternById(state.pattern))*state.cycles;}
+
+function renderPatterns(){
+  const list=$("patternList");list.innerHTML="";
+  for(const p of PATTERNS){
+    const locked=state.sessions<p.unlock;
+    const b=document.createElement("button");
+    b.type="button";b.className="pat";b.disabled=locked||running;
+    b.setAttribute("aria-pressed",String(state.pattern===p.id));
+    const done=state.byPattern[p.id]||0;
+    b.innerHTML='<span class="glyph" aria-hidden="true"></span><span><span class="nm"></span><span class="ds"></span></span><span class="meta"></span>';
+    b.querySelector(".glyph").textContent=p.glyph;
+    b.querySelector(".nm").textContent=p.name;
+    b.querySelector(".ds").textContent=locked?("呼吸をあと"+(p.unlock-state.sessions)+"回終えると開く"):p.desc;
+    b.querySelector(".meta").textContent=locked?"🔒":(done?done+"回":"");
+    b.addEventListener("click",()=>{state.pattern=p.id;save();resetStage();renderAll();});
+    list.appendChild(b);
+  }
+}
+function renderCycles(){
+  const seg=$("cycleSeg");seg.innerHTML="";
+  for(const c of CYCLE_CHOICES){
+    const b=document.createElement("button");
+    b.type="button";b.textContent=c+"周";b.disabled=running;
+    b.setAttribute("aria-pressed",String(state.cycles===c));
+    b.addEventListener("click",()=>{state.cycles=c;save();resetStage();renderAll();});
+    seg.appendChild(b);
+  }
+  $("soundOn").setAttribute("aria-pressed",String(state.sound));
+  $("soundOff").setAttribute("aria-pressed",String(!state.sound));
+}
+function renderStats(){
+  $("stSessions").textContent=state.sessions;
+  $("stMinutes").textContent=Math.round(state.seconds/60);
+  $("stStreak").textContent=streak(state.days,new Date());
+  $("stToday").textContent=state.days[dateKey(new Date())]||0;
+  const r=rankFor(state.sessions),nx=nextRank(state.sessions);
+  $("rankName").textContent=r[1];
+  $("rankSub").textContent="終えた呼吸 "+state.sessions+"回"+(nx?(" ・ 次の位まであと"+(nx[0]-state.sessions)+"回"):" ・ 最高位");
+  const bars=$("bars");bars.innerHTML="";
+  const vals=[];
+  for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);vals.push(state.days[dateKey(d)]||0);}
+  const max=Math.max(1,...vals);
+  vals.forEach((v,i)=>{
+    const bar=document.createElement("div");bar.className="bar"+(i===13?" today":"");
+    bar.style.height=Math.max(5,Math.round(v/max*100))+"%";bar.title=v+"回";bars.appendChild(bar);
+  });
+  const locked=PATTERNS.find(p=>state.sessions<p.unlock);
+  $("nextHint").textContent=locked
+    ?("次の型「"+locked.name+"」は、あと"+(locked.unlock-state.sessions)+"回で開きます。")
+    :"6つの型すべてが開いています。今日の気分で選んでください。";
+}
+function renderAll(){renderPatterns();renderCycles();renderStats();
+  $("stageTitle").textContent=patternById(state.pattern).name+"（"+state.cycles+"周・約"+Math.round(totalSeconds())+"秒）";}
+
+function setOrb(scale,progress){
+  $("orb").setAttribute("transform","translate(100 100) scale("+scale+") translate(-100 -100)");
+  $("orbCore").setAttribute("transform","translate(100 100) scale("+scale+") translate(-100 -100)");
+  $("ring").setAttribute("stroke-dashoffset",String(578*(1-progress)));
+}
+function resetStage(){
+  running=false;paused=false;elapsedBefore=0;lastPhaseIdx=-1;cancelAnimationFrame(raf);
+  setOrb(1,0);
+  $("phaseLabel").textContent="準備ができたら始める";
+  $("countLabel").textContent="";$("cycleLabel").textContent="";
+  $("startBtn").disabled=false;$("startBtn").textContent="呼吸を始める";
+  $("pauseBtn").disabled=true;$("pauseBtn").textContent="一時停止";
+  $("stopBtn").disabled=true;
+}
+function beep(freq){
+  if(!state.sound)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.value=freq;o.type="sine";
+    g.gain.setValueAtTime(.0001,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.12,audioCtx.currentTime+.05);
+    g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+.5);
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.55);
+  }catch(e){/*音が出なくても呼吸は続ける*/}
+}
+function frame(now){
+  if(!running||paused)return;
+  const p=patternById(state.pattern),cs=cycleSeconds(p),total=cs*state.cycles;
+  const t=elapsedBefore+(now-startedAt)/1000;
+  if(t>=total){finish(true);return;}
+  const cycle=Math.floor(t/cs),inCycle=t-cycle*cs;
+  let acc=0,idx=0;
+  while(idx<p.phases.length-1&&inCycle>=acc+p.phases[idx][1]){acc+=p.phases[idx][1];idx++;}
+  const [label,dur]=p.phases[idx],frac=Math.min(1,(inCycle-acc)/dur);
+  const globalIdx=cycle*p.phases.length+idx;
+  if(globalIdx!==lastPhaseIdx){
+    lastPhaseIdx=globalIdx;
+    $("phaseLabel").textContent=label;
+    beep(label==="吸う"?523:label==="吐く"?392:440);
+  }
+  $("countLabel").textContent=Math.ceil(dur-(inCycle-acc))+"";
+  $("cycleLabel").textContent=(cycle+1)+" / "+state.cycles+" 周";
+  let scale=1;
+  if(!reduced){
+    const ease=frac<.5?2*frac*frac:1-Math.pow(-2*frac+2,2)/2;
+    if(label==="吸う")scale=.72+.55*ease;
+    else if(label==="吐く")scale=1.27-.55*ease;
+    else scale=(idx>0&&p.phases[idx-1][0]==="吸う")?1.27:.72;
+  }
+  setOrb(scale,t/total);
+  raf=requestAnimationFrame(frame);
+}
+function start(){
+  running=true;paused=false;elapsedBefore=0;lastPhaseIdx=-1;
+  startedAt=performance.now();
+  $("startBtn").disabled=true;$("pauseBtn").disabled=false;$("stopBtn").disabled=false;
+  toast("");renderPatterns();renderCycles();
+  raf=requestAnimationFrame(frame);
+}
+function finish(completed){
+  const p=patternById(state.pattern);
+  const before=PATTERNS.filter(x=>state.sessions>=x.unlock).length;
+  resetStage();
+  if(completed){
+    state.sessions++;state.seconds+=Math.round(totalSeconds());
+    state.byPattern[p.id]=(state.byPattern[p.id]||0)+1;
+    const k=dateKey(new Date());state.days[k]=(state.days[k]||0)+1;
+    save();
+    const after=PATTERNS.filter(x=>state.sessions>=x.unlock).length;
+    $("phaseLabel").textContent="おつかれさま";
+    toast(after>before?"新しい型が開きました。下の型一覧を見てください。":"呼吸を帖に残しました。");
+    beep(659);
+  }else{
+    toast("途中で終えました。記録には数えていません。");
+  }
+  renderAll();
+}
+$("startBtn").addEventListener("click",start);
+$("pauseBtn").addEventListener("click",()=>{
+  if(!running)return;
+  if(paused){paused=false;startedAt=performance.now();$("pauseBtn").textContent="一時停止";raf=requestAnimationFrame(frame);}
+  else{paused=true;elapsedBefore+=(performance.now()-startedAt)/1000;cancelAnimationFrame(raf);$("pauseBtn").textContent="再開する";}
+});
+$("stopBtn").addEventListener("click",()=>{if(running)finish(false);});
+$("soundOn").addEventListener("click",()=>{state.sound=true;save();renderCycles();beep(523);});
+$("soundOff").addEventListener("click",()=>{state.sound=false;save();renderCycles();});
+
+resetStage();renderAll();
+</script>
+<script src="https://studysaltmuse.github.io/rating.js" defer></script>
+</body>
+</html>
