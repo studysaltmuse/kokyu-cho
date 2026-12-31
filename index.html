@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>呼吸帖 — 型で整える、呼吸の記録帖 | Museの工房</title>
-<meta name="description" content="吸う・止める・吐くの型に合わせて円が膨らむ呼吸帖。6つの型の解放、連続日数、位6段階つき。">
+<meta name="description" content="吸う・止める・吐くの型に合わせて円が膨らむ呼吸帖。6つの型の解放と、秒数を自分で組む「自分の型」、時間帯のおすすめ、連続日数、位6段階つき。">
 <meta name="theme-color" content="#16211f">
 <meta name="color-scheme" content="dark">
 <style>
@@ -58,6 +58,14 @@ h1 .en{display:block;font-family:system-ui,sans-serif;font-size:.72rem;letter-sp
 .pat .nm{font-weight:700}
 .pat .ds{display:block;color:var(--muted);font-size:.85rem;font-weight:400}
 .pat .meta{margin-left:auto;color:var(--gold);font-size:.82rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rec{display:inline-block;margin-left:8px;padding:1px 8px;border:1px solid var(--gold);border-radius:999px;color:var(--gold);font-size:.72rem;font-weight:700;vertical-align:2px}
+.editor{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.editor h3{margin:0 0 4px;font-size:.95rem}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:8px}
+.stepper .slab{flex:1;color:var(--muted);font-size:.9rem}
+.stepper button{width:48px;height:48px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--paper);font-size:1.15rem}
+.stepper button[disabled]{opacity:.4;cursor:not-allowed}
+.stepper .sval{min-width:4.2em;text-align:center;font-variant-numeric:tabular-nums;font-weight:700}
 .field{margin-top:14px}
 .field .lab{color:var(--muted);font-size:.88rem;margin-bottom:6px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
@@ -116,7 +124,14 @@ footer{margin-top:36px;color:var(--muted);font-size:.88rem;border-top:1px solid 
   <div class="stack">
     <section class="panel" aria-labelledby="patTitle">
       <h2 id="patTitle">呼吸の型</h2>
+      <p class="note" id="recNote" style="margin:0 0 10px"></p>
       <div class="patterns" id="patternList"></div>
+      <div class="editor" aria-labelledby="customTitle">
+        <h3 id="customTitle">自分の型を組む</h3>
+        <p class="note" style="margin:0">秒数を変えると「自分の型」が選ばれて保存されます。止めるは0で省けます。</p>
+        <div id="customEditor"></div>
+        <p class="note" id="customSummary"></p>
+      </div>
       <div class="field">
         <div class="lab" id="cycleLab">回数（1周＝吸って吐くまで）</div>
         <div class="seg" role="group" aria-labelledby="cycleLab" id="cycleSeg"></div>
@@ -145,7 +160,7 @@ footer{margin-top:36px;color:var(--muted);font-size:.88rem;border-top:1px solid 
 
     <section class="panel" aria-labelledby="howTitle">
       <h2 id="howTitle">使い方</h2>
-      <p class="note">背筋を伸ばして座り、鼻から吸って口か鼻から吐く。苦しくなったら無理をせず、途中で終えてよい。型は呼吸を終えるたびに少しずつ開いていく。記録はこの端末の中だけに残る。</p>
+      <p class="note">背筋を伸ばして座り、鼻から吸って口か鼻から吐く。苦しくなったら無理をせず、途中で終えてよい。型は呼吸を終えるたびに少しずつ開いていく。「自分の型」は秒数を自分で組んで保存できる。記録はこの端末の中だけに残る。</p>
     </section>
   </div>
 </main>
@@ -165,24 +180,56 @@ const PATTERNS=[
 ];
 const CYCLE_CHOICES=[3,5,10,20];
 const RANKS=[[0,"見習い"],[3,"息の弟子"],[8,"呼吸の徒"],[16,"型の守り手"],[30,"息の匠"],[50,"呼吸帖の主"]];
-function patternById(id){return PATTERNS.find(p=>p.id===id)||PATTERNS[0];}
+const CUSTOM_DEFAULT={inhale:4,holdIn:0,exhale:6,holdOut:0};
+function clampHalf(v,lo,hi,def){v=Number(v);if(!Number.isFinite(v))return def;return Math.min(hi,Math.max(lo,Math.round(v*2)/2));}
+function sanitizeCustom(raw){
+  const c=Object.assign({},CUSTOM_DEFAULT);
+  if(raw&&typeof raw==="object"){
+    c.inhale=clampHalf(raw.inhale,2,8,c.inhale);
+    c.holdIn=clampHalf(raw.holdIn,0,8,c.holdIn);
+    c.exhale=clampHalf(raw.exhale,2,10,c.exhale);
+    c.holdOut=clampHalf(raw.holdOut,0,8,c.holdOut);
+  }
+  return c;
+}
+function customPattern(raw){
+  const c=sanitizeCustom(raw);
+  const phases=[["吸う",c.inhale]];
+  if(c.holdIn>0)phases.push(["止める",c.holdIn]);
+  phases.push(["吐く",c.exhale]);
+  if(c.holdOut>0)phases.push(["止める",c.holdOut]);
+  const desc=phases.map(ph=>ph[0]+ph[1]).join("・")+"。自分で組んだ型";
+  return {id:"jibun",glyph:"自",name:"自分の型",desc,unlock:0,phases};
+}
+function allPatterns(custom){return PATTERNS.concat([customPattern(custom)]);}
+function patternById(id,custom){return allPatterns(custom).find(p=>p.id===id)||PATTERNS[0];}
+function recommendedId(hour,sessions){
+  let id="totonoe";
+  if(hour>=5&&hour<11)id="asa";
+  else if(hour>=11&&hour<18)id="kyomei";
+  else if(hour>=18&&hour<23)id="nagai";
+  else id="yoru";
+  const p=PATTERNS.find(x=>x.id===id);
+  return (p&&sessions>=p.unlock)?id:(sessions>=2?"nagai":"totonoe");
+}
 function cycleSeconds(p){return p.phases.reduce((a,ph)=>a+ph[1],0);}
 function rankFor(sessions){let r=RANKS[0];for(const x of RANKS)if(sessions>=x[0])r=x;return r;}
 function nextRank(sessions){return RANKS.find(x=>sessions<x[0])||null;}
 function clampInt(v,lo,hi){v=Math.floor(Number(v));return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):lo;}
 function isDateKey(s){return typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s));}
 function sanitize(raw){
-  const out={sessions:0,seconds:0,byPattern:{},days:{},pattern:"totonoe",cycles:5,sound:false};
+  const out={sessions:0,seconds:0,byPattern:{},days:{},pattern:"totonoe",cycles:5,sound:false,custom:Object.assign({},CUSTOM_DEFAULT)};
   if(!raw||typeof raw!=="object")return out;
   out.sessions=clampInt(raw.sessions,0,100000);
   out.seconds=clampInt(raw.seconds,0,100000000);
   if(raw.byPattern&&typeof raw.byPattern==="object")
-    for(const p of PATTERNS)out.byPattern[p.id]=clampInt(raw.byPattern[p.id],0,100000);
+    for(const p of allPatterns(raw.custom))out.byPattern[p.id]=clampInt(raw.byPattern[p.id],0,100000);
   if(raw.days&&typeof raw.days==="object"){
     const keys=Object.keys(raw.days).filter(isDateKey).sort().slice(-90);
     for(const k of keys)out.days[k]=clampInt(raw.days[k],0,1000);
   }
-  if(PATTERNS.some(p=>p.id===raw.pattern)&&out.sessions>=patternById(raw.pattern).unlock)out.pattern=raw.pattern;
+  out.custom=sanitizeCustom(raw.custom);
+  if(allPatterns(out.custom).some(p=>p.id===raw.pattern)&&out.sessions>=patternById(raw.pattern,out.custom).unlock)out.pattern=raw.pattern;
   if(CYCLE_CHOICES.includes(raw.cycles))out.cycles=raw.cycles;
   out.sound=raw.sound===true;
   return out;
@@ -206,11 +253,14 @@ const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let running=false,paused=false,raf=0,startedAt=0,elapsedBefore=0,lastPhaseIdx=-1,audioCtx=null;
 
 function toast(msg){$("toast").textContent=msg;}
-function totalSeconds(){return cycleSeconds(patternById(state.pattern))*state.cycles;}
+function totalSeconds(){return cycleSeconds(patternById(state.pattern,state.custom))*state.cycles;}
 
 function renderPatterns(){
   const list=$("patternList");list.innerHTML="";
-  for(const p of PATTERNS){
+  const recId=recommendedId(new Date().getHours(),state.sessions);
+  const rec=patternById(recId,state.custom);
+  $("recNote").textContent="今の時間帯のおすすめは「"+rec.name+"」です。";
+  for(const p of allPatterns(state.custom)){
     const locked=state.sessions<p.unlock;
     const b=document.createElement("button");
     b.type="button";b.className="pat";b.disabled=locked||running;
@@ -219,6 +269,7 @@ function renderPatterns(){
     b.innerHTML='<span class="glyph" aria-hidden="true"></span><span><span class="nm"></span><span class="ds"></span></span><span class="meta"></span>';
     b.querySelector(".glyph").textContent=p.glyph;
     b.querySelector(".nm").textContent=p.name;
+    if(p.id===recId){const badge=document.createElement("span");badge.className="rec";badge.textContent="今のおすすめ";b.querySelector(".nm").appendChild(badge);}
     b.querySelector(".ds").textContent=locked?("呼吸をあと"+(p.unlock-state.sessions)+"回終えると開く"):p.desc;
     b.querySelector(".meta").textContent=locked?"🔒":(done?done+"回":"");
     b.addEventListener("click",()=>{state.pattern=p.id;save();resetStage();renderAll();});
@@ -256,10 +307,29 @@ function renderStats(){
   const locked=PATTERNS.find(p=>state.sessions<p.unlock);
   $("nextHint").textContent=locked
     ?("次の型「"+locked.name+"」は、あと"+(locked.unlock-state.sessions)+"回で開きます。")
-    :"6つの型すべてが開いています。今日の気分で選んでください。";
+    :"6つの型すべてが開いています。自分の型も組めます。今日の気分で選んでください。";
 }
-function renderAll(){renderPatterns();renderCycles();renderStats();
-  $("stageTitle").textContent=patternById(state.pattern).name+"（"+state.cycles+"周・約"+Math.round(totalSeconds())+"秒）";}
+const CUSTOM_FIELDS=[["inhale","吸う",2,8],["holdIn","吸ったあと止める",0,8],["exhale","吐く",2,10],["holdOut","吐いたあと止める",0,8]];
+function renderCustom(){
+  const box=$("customEditor");box.innerHTML="";
+  for(const [key,label,lo,hi] of CUSTOM_FIELDS){
+    const row=document.createElement("div");row.className="stepper";
+    const lab=document.createElement("span");lab.className="slab";lab.textContent=label;
+    const minus=document.createElement("button");minus.type="button";minus.textContent="−";
+    minus.setAttribute("aria-label",label+"を0.5秒減らす");minus.disabled=running||state.custom[key]<=lo;
+    const val=document.createElement("span");val.className="sval";val.textContent=state.custom[key]+"秒";
+    const plus=document.createElement("button");plus.type="button";plus.textContent="＋";
+    plus.setAttribute("aria-label",label+"を0.5秒増やす");plus.disabled=running||state.custom[key]>=hi;
+    const change=d=>{state.custom=sanitizeCustom(Object.assign({},state.custom,{[key]:state.custom[key]+d}));state.pattern="jibun";save();resetStage();renderAll();};
+    minus.addEventListener("click",()=>change(-0.5));
+    plus.addEventListener("click",()=>change(0.5));
+    row.append(lab,minus,val,plus);box.appendChild(row);
+  }
+  const cs=cycleSeconds(customPattern(state.custom));
+  $("customSummary").textContent="1周 "+cs+"秒・1分に約"+(Math.round(600/cs)/10)+"回。";
+}
+function renderAll(){renderPatterns();renderCustom();renderCycles();renderStats();
+  $("stageTitle").textContent=patternById(state.pattern,state.custom).name+"（"+state.cycles+"周・約"+Math.round(totalSeconds())+"秒）";}
 
 function setOrb(scale,progress){
   $("orb").setAttribute("transform","translate(100 100) scale("+scale+") translate(-100 -100)");
@@ -289,7 +359,7 @@ function beep(freq){
 }
 function frame(now){
   if(!running||paused)return;
-  const p=patternById(state.pattern),cs=cycleSeconds(p),total=cs*state.cycles;
+  const p=patternById(state.pattern,state.custom),cs=cycleSeconds(p),total=cs*state.cycles;
   const t=elapsedBefore+(now-startedAt)/1000;
   if(t>=total){finish(true);return;}
   const cycle=Math.floor(t/cs),inCycle=t-cycle*cs;
@@ -322,7 +392,7 @@ function start(){
   raf=requestAnimationFrame(frame);
 }
 function finish(completed){
-  const p=patternById(state.pattern);
+  const p=patternById(state.pattern,state.custom);
   const before=PATTERNS.filter(x=>state.sessions>=x.unlock).length;
   resetStage();
   if(completed){
